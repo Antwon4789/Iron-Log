@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<meta name="description" content="IRON LOG bodybuilding journal">
+<link rel="manifest" href="manifest.webmanifest">
+<title>IRON LOG</title>
+<style>
+:root{--bg:#101116;--panel:#1b1d25;--panel2:#242731;--line:#30333e;--text:#f5f5f7;--muted:#a4a7b1;--red:#ef4444;--red2:#b91c1c;--green:#35c78a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:88px}
+header{padding:22px 18px 16px;background:linear-gradient(140deg,#191b23,#101116);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+.brand{font-size:25px;font-weight:900;letter-spacing:2px}.brand span{color:var(--red)}.tag{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:2px}
+main{max-width:760px;margin:auto;padding:16px}.welcome{padding:18px;border:1px solid #39313a;border-radius:17px;background:linear-gradient(135deg,#2b1b21,#1b1d25);margin-bottom:15px}.welcome h1{font-size:23px;margin:0 0 5px}.muted{color:var(--muted)}.small{font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px}.stat b{display:block;font-size:26px;margin-top:5px}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}.sectionhead h2{font-size:17px;margin:0}.btn{border:0;border-radius:11px;padding:11px 14px;background:var(--red);color:white;font-weight:750;font-size:14px;cursor:pointer}.btn.secondary{background:var(--panel2);border:1px solid var(--line)}.btn.danger{background:#572027}.btn:active{transform:scale(.98)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#171920;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:4}
+nav button{background:none;border:0;color:var(--muted);font-size:11px;padding:5px;min-width:18%;cursor:pointer}nav button strong{display:block;font-size:19px;font-weight:500;margin-bottom:2px}nav button.active{color:#ff7777}
+.page{display:none}.page.active{display:block}.entry{padding:12px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}.entrytop{display:flex;justify-content:space-between;gap:10px}.entry strong{font-size:14px}.pill{font-size:11px;color:#ffaaaa;background:#45252b;padding:4px 8px;border-radius:20px;white-space:nowrap}
+form{display:grid;gap:11px}label{display:grid;gap:6px;color:#d9dbe1;font-size:13px}input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #3a3d48;background:#11131a;color:var(--text);font:inherit;min-height:44px}textarea{min-height:78px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:13px}
+.notice{border-left:3px solid #e7a84b;padding:10px 12px;background:#29241b;color:#e8d9bc;border-radius:8px;font-size:12px;line-height:1.5;margin:12px 0}
+.hidden{display:none!important}.listitem{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.listitem p{margin:5px 0;color:var(--muted);font-size:12px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="brand">IRON <span>LOG</span></div><div class="tag">YOUR BODYBUILDING JOURNAL</div></header>
+<main>
+<section id="dashboard" class="page active">
+ <div class="welcome"><div class="small" style="color:#ffb2b2;letter-spacing:1px">PERSONAL TRAINING RECORD</div><h1>Stay consistent. Keep records.</h1><div class="muted small">A private journal for your entries and progress.</div></div>
+ <div class="stats">
+  <div class="stat"><span class="muted small">Compounds</span><b id="compoundCount">0</b></div>
+  <div class="stat"><span class="muted small">Journal entries</span><b id="entryCount">0</b></div>
+  <div class="stat"><span class="muted small">Lab records</span><b id="labCount">0</b></div>
+  <div class="stat"><span class="muted small">Progress records</span><b id="progressCount">0</b></div>
+ </div>
+ <div class="sectionhead"><h2>Recent activity</h2><button class="btn secondary" onclick="showPage('journal')">View journal</button></div>
+ <div class="card" id="recent"></div>
+ <div class="notice">IRON LOG is a record-keeping tool, not medical advice. It does not recommend compounds, doses, cycles, or injection schedules. Discuss treatment and lab results with a qualified clinician.</div>
+</section>
+
+<section id="compounds" class="page">
+ <div class="sectionhead"><h2>Compound locker</h2></div>
+ <div class="card">
+  <form id="compoundForm">
+   <label>Compound name<input name="name" required placeholder="e.g. Testosterone enanthate"></label>
+   <div class="row"><label>Concentration (mg/mL)<input name="concentration" type="number" min="0" step="any" placeholder="e.g. 200"></label><label>Label / source note<input name="label" placeholder="Optional note"></label></div>
+   <label>Notes<textarea name="notes" placeholder="Optional notes"></textarea></label>
+   <button class="btn">Save compound</button>
+  </form>
+ </div>
+ <div class="sectionhead"><h2>Saved compounds</h2></div><div id="compoundList"></div>
+</section>
+
+<section id="journal" class="page">
+ <div class="sectionhead"><h2>Journal entry</h2></div>
+ <div class="card">
+  <form id="journalForm">
+   <label>Compound<select name="compound" id="compoundSelect"><option value="">Choose a compound</option></select></label>
+   <div class="row"><label>Date<input name="date" type="date" required></label><label>Time<input name="time" type="time"></label></div>
+   <div class="row"><label>Recorded amount (mg)<input name="amount" type="number" min="0" step="any" placeholder="Optional"></label><label>Volume (mL)<input name="volume" type="number" min="0" step="any" placeholder="Optional"></label></div>
+   <label>Site (if applicable)<select name="site"><option value="">Not specified</option><option>Left glute</option><option>Right glute</option><option>Left deltoid</option><option>Right deltoid</option><option>Left thigh</option><option>Right thigh</option><option>Other / not applicable</option></select></label>
+   <label>Notes<textarea name="notes" placeholder="Observations, symptoms, or other notes"></textarea></label>
+   <button class="btn">Save journal entry</button>
+  </form>
+ </div>
+ <div class="sectionhead"><h2>History</h2></div><div id="journalList"></div>
+</section>
+
+<section id="labs" class="page">
+ <div class="sectionhead"><h2>Lab results</h2></div>
+ <div class="card"><form id="labForm">
+  <div class="row"><label>Test name<input name="test" required placeholder="e.g. Estradiol"></label><label>Result<input name="result" required placeholder="Value"></label></div>
+  <div class="row"><label>Units<input name="units" placeholder="e.g. pg/mL"></label><label>Date<input name="date" type="date" required></label></div>
+  <label>Reference range / lab notes<input name="range" placeholder="As shown on your lab report"></label>
+  <label>Notes<textarea name="notes" placeholder="Optional context"></textarea></label>
+  <button class="btn">Save lab result</button>
+ </form></div>
+ <div class="sectionhead"><h2>Saved results</h2></div><div id="labList"></div>
+ <div class="notice">Enter results exactly as reported, including units and reference ranges. This app does not interpret results or diagnose conditions.</div>
+</section>
+
+<section id="progress" class="page">
+ <div class="sectionhead"><h2>Body progress</h2></div>
+ <div class="card"><form id="progressForm">
+  <div class="row"><label>Date<input name="date" type="date" required></label><label>Bodyweight<input name="weight" type="number" min="0" step="any" placeholder="Optional"></label></div>
+  <label>Weight unit<select name="unit"><option>lb</option><option>kg</option></select></label>
+  <div class="row"><label>Waist measurement<input name="waist" type="number" min="0" step="any" placeholder="Optional"></label><label>Measurement unit<select name="measureUnit"><option>in</option><option>cm</option></select></label></div>
+  <label>Notes<textarea name="notes" placeholder="Training, recovery, measurements, etc."></textarea></label>
+  <button class="btn">Save progress</button>
+ </form></div>
+ <div class="sectionhead"><h2>Progress history</h2></div><div id="progressList"></div>
+</section>
+
+<section id="settings" class="page">
+ <div class="sectionhead"><h2>Data & settings</h2></div>
+ <div class="card">
+  <h3 style="margin-top:0">Your data</h3><p class="muted small">This starter version stores records in this browser on this device. It does not sync between devices or create an account.</p>
+  <div class="actions"><button class="btn" onclick="exportData()">Export backup (JSON)</button><button class="btn secondary" onclick="exportCSV()">Export journal (CSV)</button></div>
+  <p class="muted small">Keep your backup somewhere private. Do not use a shared device.</p>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h3 style="margin-top:0">Privacy & safety</h3>
+  <p class="muted small">This prototype has no encryption, cloud backup, or account login. Browser data may be lost if site data is cleared. Avoid entering highly sensitive information until secure sign-in, encryption, and backup are implemented.</p>
+  <button class="btn danger" onclick="clearData()">Delete all local records</button>
+ </div>
+ <div class="card" style="margin-top:12px"><div class="muted small">IRON LOG · Prototype v0.1</div></div>
+</section>
+</main>
+<nav>
+ <button class="active" data-page="dashboard"><strong>⌂</strong>Home</button>
+ <button data-page="compounds"><strong>▣</strong>Compounds</button>
+ <button data-page="journal"><strong>＋</strong>Journal</button>
+ <button data-page="labs"><strong>⌁</strong>Labs</button>
+ <button data-page="progress"><strong>↗</strong>Progress</button>
+ <button data-page="settings"><strong>⚙</strong>Settings</button>
+</nav>
+<script>
+const KEY='ironlog_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"compounds":[],"journal":[],"labs":[],"progress":[]}');
+const today=()=>new Date().toISOString().slice(0,10);
+document.querySelectorAll('input[type=date]').forEach(x=>x.value=today());
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo(0,0);render()}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+function card(title,sub,detail,kind,id){return `<div class="listitem"><div class="entrytop"><strong>${esc(title)}</strong><span class="pill">${esc(sub||'')}</span></div><p>${esc(detail||'')}</p><button class="btn secondary" onclick="removeItem('${kind}','${id}')">Delete</button></div>`}
+function removeItem(kind,id){if(!confirm('Delete this record?'))return;db[kind]=db[kind].filter(x=>x.id!==id);save()}
+document.getElementById('compoundForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);db.compounds.push({id:crypto.randomUUID(),name:f.get('name'),concentration:f.get('concentration'),label:f.get('label'),notes:f.get('notes'),created:new Date().toISOString()});e.target.reset();save();alert('Compound saved.')});
+document.getElementById('journalForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);db.journal.push({id:crypto.randomUUID(),compound:f.get('compound'),date:f.get('date'),time:f.get('time'),amount:f.get('amount'),volume:f.get('volume'),site:f.get('site'),notes:f.get('notes'),created:new Date().toISOString()});e.target.reset();e.target.elements.date.value=today();save();alert('Journal entry saved.')});
+document.getElementById('labForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);db.labs.push({id:crypto.randomUUID(),test:f.get('test'),result:f.get('result'),units:f.get('units'),date:f.get('date'),range:f.get('range'),notes:f.get('notes')});e.target.reset();e.target.elements.date.value=today();save();alert('Lab result saved.')});
+document.getElementById('progressForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);db.progress.push({id:crypto.randomUUID(),date:f.get('date'),weight:f.get('weight'),unit:f.get('unit'),waist:f.get('waist'),measureUnit:f.get('measureUnit'),notes:f.get('notes')});e.target.reset();e.target.elements.date.value=today();save();alert('Progress saved.')});
+function render(){
+ document.getElementById('compoundCount').textContent=db.compounds.length;document.getElementById('entryCount').textContent=db.journal.length;document.getElementById('labCount').textContent=db.labs.length;document.getElementById('progressCount').textContent=db.progress.length;
+ let sel=document.getElementById('compoundSelect'),old=sel.value;sel.innerHTML='<option value="">Choose a compound</option>'+db.compounds.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');sel.value=old;
+ document.getElementById('compoundList').innerHTML=db.compounds.length?db.compounds.map(c=>card(c.name,c.concentration?c.concentration+' mg/mL':'No concentration',c.label+' '+c.notes,'compounds',c.id)).join(''):'<div class="empty">No compounds added yet.</div>';
+ let j=[...db.journal].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+ document.getElementById('journalList').innerHTML=j.length?j.map(x=>card(x.compound||'Unspecified compound',x.date,(x.time||'')+' · '+(x.amount?x.amount+' mg':'Amount not entered')+' · '+(x.volume?x.volume+' mL':'')+' · '+(x.site||'Site not specified')+' · '+(x.notes||''),'journal',x.id)).join(''):'<div class="empty">No journal entries yet.</div>';
+ document.getElementById('labList').innerHTML=db.labs.length?db.labs.slice().reverse().map(x=>card(x.test,x.date,x.result+' '+x.units+' · '+(x.range||'')+' · '+(x.notes||''),'labs',x.id)).join(''):'<div class="empty">No lab results yet.</div>';
+ document.getElementById('progressList').innerHTML=db.progress.length?db.progress.slice().reverse().map(x=>card(x.date,x.weight?x.weight+' '+x.unit:'Weight not entered',(x.waist?'Waist: '+x.waist+' '+x.measureUnit+' · ':'')+(x.notes||''),'progress',x.id)).join(''):'<div class="empty">No progress records yet.</div>';
+ let recent=[...db.journal].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,4);
+ document.getElementById('recent').innerHTML=recent.length?recent.map(x=>`<div class="entry"><div class="entrytop"><strong>${esc(x.compound||'Journal entry')}</strong><span class="muted small">${esc(x.date)}</span></div><div class="muted small">${esc(x.site||'Site not specified')} · ${esc(x.notes||'No notes')}</div></div>`).join(''):'<div class="empty">Your saved activity will appear here.</div>';
+}
+function download(name,content,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function exportData(){download('iron-log-backup.json',JSON.stringify(db,null,2),'application/json')}
+function exportCSV(){let rows=[['date','time','compound','amount_mg','volume_ml','site','notes'],...db.journal.map(x=>[x.date,x.time,x.compound,x.amount,x.volume,x.site,x.notes])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');download('iron-log-journal.csv',csv,'text/csv')}
+function clearData(){if(confirm('Permanently delete all IRON LOG records stored in this browser? Export a backup first if needed.')){db={compounds:[],journal:[],labs:[],progress:[]};save()}}
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>

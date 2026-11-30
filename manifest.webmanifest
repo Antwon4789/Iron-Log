@@ -1,0 +1,9 @@
+{
+  "name": "IRON LOG \u2014 Bodybuilding Journal",
+  "short_name": "IRON LOG",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101116",
+  "theme_color": "#111318",
+  "description": "A personal bodybuilding record journal"
+}
