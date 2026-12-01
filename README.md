@@ -24,3 +24,10 @@ A mobile-friendly, local-first bodybuilding journal.
 4. iPhone: Share > Add to Home Screen. Android: browser menu > Install app / Add to Home screen.
 
 GitHub Pages serves the PWA files, but local browser storage is not synced across devices. For a public multi-user product, add a secure backend and review privacy, security, and app-store requirements before launch.
+
+
+## Upgrade 1: Progress charts and photos
+- Bodyweight and waist charts use the progress records already stored in `ironlog_v1`.
+- Progress photos are stored separately in this browser using IndexedDB.
+- Photos do not sync, are not encrypted, and are not included in the JSON backup. They may be lost if browser/site data is cleared.
+- Export a JSON backup from Settings before replacing app files. The existing `ironlog_v1` records are preserved by this upgrade.

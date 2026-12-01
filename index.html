@@ -21,6 +21,19 @@ form{display:grid;gap:11px}label{display:grid;gap:6px;color:#d9dbe1;font-size:13
 .notice{border-left:3px solid #e7a84b;padding:10px 12px;background:#29241b;color:#e8d9bc;border-radius:8px;font-size:12px;line-height:1.5;margin:12px 0}
 .hidden{display:none!important}.listitem{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.listitem p{margin:5px 0;color:var(--muted);font-size:12px}
 @media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+
+.chart-wrap{background:#11131a;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.chart-wrap canvas{display:block;width:100%;height:210px}
+.photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.photo-card{background:#11131a;border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
+.photo-card img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#222}
+.photo-card .small{margin:5px 0;overflow-wrap:anywhere}
+.photo-actions{display:flex;gap:6px;flex-wrap:wrap}
+.photo-actions button{font-size:12px;padding:8px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.compare-grid img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#090a0e;border-radius:8px}
+select:disabled{opacity:.55}
+
 </style>
 </head>
 <body>
@@ -90,6 +103,33 @@ form{display:grid;gap:11px}label{display:grid;gap:6px;color:#d9dbe1;font-size:13
   <button class="btn">Save progress</button>
  </form></div>
  <div class="sectionhead"><h2>Progress history</h2></div><div id="progressList"></div>
+ <div class="sectionhead"><h2>Progress charts</h2></div>
+ <div class="card">
+  <div class="small muted">Bodyweight trend · entries with a recorded weight</div>
+  <div class="chart-wrap"><canvas id="weightChart" aria-label="Bodyweight progress chart"></canvas></div>
+  <div class="small muted">Waist measurement trend · entries with a recorded waist measurement</div>
+  <div class="chart-wrap"><canvas id="waistChart" aria-label="Waist measurement progress chart"></canvas></div>
+  <p class="small muted">Charts use your saved progress entries and keep different units separate.</p>
+ </div>
+ <div class="sectionhead"><h2>Progress photos</h2></div>
+ <div class="card">
+  <form id="photoForm">
+   <label>Choose a photo<input id="photoFile" type="file" accept="image/*" capture="environment" required></label>
+   <label>Date<input id="photoDate" type="date" required></label>
+   <label>Photo note<input id="photoNote" maxlength="120" placeholder="Optional note, e.g. front / relaxed"></label>
+   <button class="btn">Save progress photo</button>
+  </form>
+  <p class="notice">Photos are stored only in this browser on this device. They are not included in the JSON backup, are not encrypted, and do not sync. Avoid storing sensitive photos here.</p>
+  <div class="sectionhead"><h2>Compare photos</h2></div>
+  <div class="row">
+   <label>Earlier photo<select id="compareA"><option value="">Choose photo</option></select></label>
+   <label>Later photo<select id="compareB"><option value="">Choose photo</option></select></label>
+  </div>
+  <div id="photoCompare" class="compare-grid"></div>
+  <div class="sectionhead"><h2>Photo gallery</h2></div>
+  <div id="photoGallery" class="photo-grid"><div class="empty">No photos saved yet.</div></div>
+ </div>
+
 </section>
 
 <section id="settings" class="page">
@@ -138,6 +178,7 @@ function render(){
  document.getElementById('journalList').innerHTML=j.length?j.map(x=>card(x.compound||'Unspecified compound',x.date,(x.time||'')+' · '+(x.amount?x.amount+' mg':'Amount not entered')+' · '+(x.volume?x.volume+' mL':'')+' · '+(x.site||'Site not specified')+' · '+(x.notes||''),'journal',x.id)).join(''):'<div class="empty">No journal entries yet.</div>';
  document.getElementById('labList').innerHTML=db.labs.length?db.labs.slice().reverse().map(x=>card(x.test,x.date,x.result+' '+x.units+' · '+(x.range||'')+' · '+(x.notes||''),'labs',x.id)).join(''):'<div class="empty">No lab results yet.</div>';
  document.getElementById('progressList').innerHTML=db.progress.length?db.progress.slice().reverse().map(x=>card(x.date,x.weight?x.weight+' '+x.unit:'Weight not entered',(x.waist?'Waist: '+x.waist+' '+x.measureUnit+' · ':'')+(x.notes||''),'progress',x.id)).join(''):'<div class="empty">No progress records yet.</div>';
+ renderProgressCharts();
  let recent=[...db.journal].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,4);
  document.getElementById('recent').innerHTML=recent.length?recent.map(x=>`<div class="entry"><div class="entrytop"><strong>${esc(x.compound||'Journal entry')}</strong><span class="muted small">${esc(x.date)}</span></div><div class="muted small">${esc(x.site||'Site not specified')} · ${esc(x.notes||'No notes')}</div></div>`).join(''):'<div class="empty">Your saved activity will appear here.</div>';
 }
@@ -145,7 +186,81 @@ function download(name,content,type){let a=document.createElement('a'),u=URL.cre
 function exportData(){download('iron-log-backup.json',JSON.stringify(db,null,2),'application/json')}
 function exportCSV(){let rows=[['date','time','compound','amount_mg','volume_ml','site','notes'],...db.journal.map(x=>[x.date,x.time,x.compound,x.amount,x.volume,x.site,x.notes])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');download('iron-log-journal.csv',csv,'text/csv')}
 function clearData(){if(confirm('Permanently delete all IRON LOG records stored in this browser? Export a backup first if needed.')){db={compounds:[],journal:[],labs:[],progress:[]};save()}}
+
+// Progress charts and local photo gallery (kept separate from the existing ironlog_v1 records).
+function drawProgressChart(canvasId, field, unitField, label) {
+ const canvas=document.getElementById(canvasId); if(!canvas)return;
+ const ctx=canvas.getContext('2d'), dpr=window.devicePixelRatio||1, w=Math.max(280,canvas.clientWidth), h=210;
+ canvas.width=w*dpr; canvas.height=h*dpr; ctx.scale(dpr,dpr); ctx.clearRect(0,0,w,h);
+ const groups={};
+ db.progress.filter(x=>x[field]!==''&&x[field]!=null&&Number.isFinite(Number(x[field]))).forEach(x=>{
+  const unit=x[unitField]||'';
+  (groups[unit]||(groups[unit]=[])).push({date:x.date,value:Number(x[field])});
+ });
+ const units=Object.keys(groups);
+ ctx.font='11px system-ui'; ctx.fillStyle='#a4a7b1'; ctx.strokeStyle='#353945'; ctx.lineWidth=1;
+ if(!units.length){ctx.fillText('Add progress records to see your chart.',12,105);return;}
+ const colors=['#ef4444','#60a5fa','#35c78a','#e7a84b'];
+ let legendY=15; units.forEach((u,i)=>{ctx.fillStyle=colors[i%colors.length];ctx.fillRect(12,legendY-8,9,9);ctx.fillStyle='#d9dbe1';ctx.fillText(u||'unit',26,legendY);legendY+=15;});
+ const all=units.flatMap(u=>groups[u].map(p=>p.value)), min=Math.min(...all), max=Math.max(...all), span=(max-min)||1;
+ const left=42,right=w-12,top=55,bottom=h-28;
+ ctx.strokeStyle='#353945';
+ for(let i=0;i<4;i++){let y=top+(bottom-top)*i/3;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillStyle='#a4a7b1';ctx.fillText((max-span*i/3).toFixed(1),5,y+4);}
+ units.forEach((u,ui)=>{
+  const pts=groups[u].sort((a,b)=>a.date.localeCompare(b.date));
+  if(!pts.length)return;
+  ctx.strokeStyle=colors[ui%colors.length];ctx.fillStyle=colors[ui%colors.length];ctx.lineWidth=2;ctx.beginPath();
+  pts.forEach((p,i)=>{let x=pts.length===1?(left+right)/2:left+(right-left)*i/(pts.length-1),y=bottom-(p.value-min)/span*(bottom-top);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.stroke();
+  pts.forEach((p,i)=>{let x=pts.length===1?(left+right)/2:left+(right-left)*i/(pts.length-1),y=bottom-(p.value-min)/span*(bottom-top);ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();});
+  ctx.fillStyle='#a4a7b1';ctx.fillText(pts[0].date.slice(5),left,bottom+17);if(pts.length>1)ctx.fillText(pts[pts.length-1].date.slice(5),right-34,bottom+17);
+ });
+}
+const PHOTO_DB='ironlog_photos_v1';
+let photoItems=[];
+function openPhotoDB(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('Photo storage is not supported in this browser.'));return;}
+  const req=indexedDB.open(PHOTO_DB,1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('photos'))req.result.createObjectStore('photos',{keyPath:'id'});};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+async function getPhotos(){
+ try{const dbi=await openPhotoDB();photoItems=await new Promise((resolve,reject)=>{const tx=dbi.transaction('photos','readonly'),r=tx.objectStore('photos').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});dbi.close();}
+ catch(e){photoItems=[];document.getElementById('photoGallery').innerHTML='<div class="empty">Photo storage is unavailable in this browser.</div>';}
+ renderPhotos();
+}
+function renderPhotos(){
+ const gallery=document.getElementById('photoGallery');if(!gallery)return;
+ photoItems.sort((a,b)=>b.date.localeCompare(a.date));
+ gallery.innerHTML=photoItems.length?photoItems.map(p=>`<div class="photo-card"><img src="${URL.createObjectURL(p.blob)}" alt="Progress photo dated ${esc(p.date)}"><div class="small"><strong>${esc(p.date)}</strong><br>${esc(p.note||'Progress photo')}</div><div class="photo-actions"><button class="btn secondary" onclick="deletePhoto('${p.id}')">Delete</button></div></div>`).join(''):'<div class="empty">No photos saved yet.</div>';
+ const opts='<option value="">Choose photo</option>'+photoItems.map(p=>`<option value="${p.id}">${esc(p.date)}${p.note?' · '+esc(p.note):''}</option>`).join('');
+ document.getElementById('compareA').innerHTML=opts;document.getElementById('compareB').innerHTML=opts;
+}
+async function deletePhoto(id){
+ if(!confirm('Delete this progress photo?'))return;
+ const dbi=await openPhotoDB();await new Promise((resolve,reject)=>{const tx=dbi.transaction('photos','readwrite');tx.objectStore('photos').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});dbi.close();await getPhotos();
+}
+document.getElementById('photoForm').addEventListener('submit',async e=>{
+ e.preventDefault();const file=document.getElementById('photoFile').files[0];if(!file)return;
+ if(!file.type.startsWith('image/')){alert('Choose an image file.');return;}
+ if(file.size>12*1024*1024){alert('Choose a photo smaller than 12 MB.');return;}
+ try{const dbi=await openPhotoDB();const item={id:crypto.randomUUID(),date:document.getElementById('photoDate').value,note:document.getElementById('photoNote').value,blob:file};await new Promise((resolve,reject)=>{const tx=dbi.transaction('photos','readwrite');tx.objectStore('photos').add(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});dbi.close();e.target.reset();document.getElementById('photoDate').value=today();await getPhotos();alert('Progress photo saved on this device.');}
+ catch(err){alert('Could not save the photo in this browser.');}
+});
+function updatePhotoCompare(){
+ const a=photoItems.find(p=>p.id===document.getElementById('compareA').value),b=photoItems.find(p=>p.id===document.getElementById('compareB').value),box=document.getElementById('photoCompare');
+ box.innerHTML=[a,b].map((p,i)=>p?`<div><div class="small muted">${i===0?'Earlier':'Later'} · ${esc(p.date)}</div><img src="${URL.createObjectURL(p.blob)}" alt="Photo comparison"></div>`:'<div class="empty">Select two photos to compare.</div>').join('');
+}
+document.getElementById('compareA').addEventListener('change',updatePhotoCompare);
+document.getElementById('compareB').addEventListener('change',updatePhotoCompare);
+function renderProgressCharts(){drawProgressChart('weightChart','weight','unit','Bodyweight');drawProgressChart('waistChart','waist','measureUnit','Waist');}
+window.addEventListener('resize',()=>{if(document.getElementById('progress').classList.contains('active'))renderProgressCharts();});
+
 render();
+document.getElementById('photoDate').value=today();
+getPhotos();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
