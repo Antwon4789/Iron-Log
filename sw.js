@@ -1,6 +1,6 @@
 
-const CACHE='iron-log-v3';
-const FILES=['./','./index.html','./manifest.webmanifest'];
+const CACHE='iron-log-v4';
+const FILES=['./','./index.html','./manifest.webmanifest','./cloud.js'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(
