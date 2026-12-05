@@ -13,7 +13,7 @@
 header{padding:22px 18px 16px;background:linear-gradient(140deg,#191b23,#101116);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
 .brand{font-size:25px;font-weight:900;letter-spacing:2px}.brand span{color:var(--red)}.tag{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:2px}
 main{max-width:760px;margin:auto;padding:16px}.welcome{padding:18px;border:1px solid #39313a;border-radius:17px;background:linear-gradient(135deg,#2b1b21,#1b1d25);margin-bottom:15px}.welcome h1{font-size:23px;margin:0 0 5px}.muted{color:var(--muted)}.small{font-size:12px}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px}.stat b{display:block;font-size:26px;margin-top:5px}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}.sectionhead h2{font-size:17px;margin:0}.btn{border:0;border-radius:11px;padding:11px 14px;background:var(--red);color:white;font-weight:750;font-size:14px;cursor:pointer}.btn.secondary{background:var(--panel2);border:1px solid var(--line)}.btn.danger{background:#572027}.btn:active{transform:scale(.98)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}.quick-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick-links .btn{min-height:48px;padding:10px 8px}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px}.stat b{display:block;font-size:26px;margin-top:5px}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}.sectionhead h2{font-size:17px;margin:0}.btn{border:0;border-radius:11px;padding:11px 14px;background:var(--red);color:white;font-weight:750;font-size:14px;cursor:pointer}.btn.secondary{background:var(--panel2);border:1px solid var(--line)}.btn.danger{background:#572027}.btn:active{transform:scale(.98)}
 nav{position:fixed;bottom:0;left:0;right:0;background:#171920;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:4}
 nav button{background:none;border:0;color:var(--muted);font-size:11px;padding:5px;min-width:18%;cursor:pointer}nav button strong{display:block;font-size:19px;font-weight:500;margin-bottom:2px}nav button.active{color:#ff7777}
 .page{display:none}.page.active{display:block}.entry{padding:12px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}.entrytop{display:flex;justify-content:space-between;gap:10px}.entry strong{font-size:14px}.pill{font-size:11px;color:#ffaaaa;background:#45252b;padding:4px 8px;border-radius:20px;white-space:nowrap}
@@ -42,13 +42,18 @@ select:disabled{opacity:.55}
 <section id="dashboard" class="page active">
  <div class="welcome"><div class="small" style="color:#ffb2b2;letter-spacing:1px">PERSONAL TRAINING RECORD</div><h1>Stay consistent. Keep records.</h1><div class="muted small">A private journal for your entries and progress.</div></div>
  <div class="stats">
-  <div class="stat"><span class="muted small">Compounds</span><b id="compoundCount">0</b></div>
-  <div class="stat"><span class="muted small">Journal entries</span><b id="entryCount">0</b></div>
-  <div class="stat"><span class="muted small">Lab records</span><b id="labCount">0</b></div>
-  <div class="stat"><span class="muted small">Progress records</span><b id="progressCount">0</b></div>
+  <div class="stat"><span class="muted small">Latest bodyweight</span><b id="latestWeight">—</b></div>
+  <div class="stat"><span class="muted small">Latest waist</span><b id="latestWaist">—</b></div>
+  <div class="stat"><span class="muted small">Progress entries</span><b id="dashboardProgressCount">0</b></div>
+  <div class="stat"><span class="muted small">Journal records</span><b id="dashboardJournalCount">0</b></div>
  </div>
- <div class="sectionhead"><h2>Recent activity</h2><button class="btn secondary" onclick="showPage('journal')">View journal</button></div>
- <div class="card" id="recent"></div>
+ <div class="sectionhead"><h2>Quick access</h2></div>
+ <div class="quick-links">
+  <button class="btn secondary" onclick="showPage('journal')">Injection Journal</button>
+  <button class="btn secondary" onclick="showPage('progress')">Progress</button>
+  <button class="btn secondary" onclick="showPage('labs')">Labs</button>
+  <button class="btn secondary" onclick="showPage('compounds')">Compound Locker</button>
+ </div>
  <div class="notice">IRON LOG is a record-keeping tool, not medical advice. It does not recommend compounds, doses, cycles, or injection schedules. Discuss treatment and lab results with a qualified clinician.</div>
 </section>
 
@@ -171,7 +176,12 @@ document.getElementById('journalForm').addEventListener('submit',e=>{e.preventDe
 document.getElementById('labForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);db.labs.push({id:crypto.randomUUID(),test:f.get('test'),result:f.get('result'),units:f.get('units'),date:f.get('date'),range:f.get('range'),notes:f.get('notes')});e.target.reset();e.target.elements.date.value=today();save();alert('Lab result saved.')});
 document.getElementById('progressForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);db.progress.push({id:crypto.randomUUID(),date:f.get('date'),weight:f.get('weight'),unit:f.get('unit'),waist:f.get('waist'),measureUnit:f.get('measureUnit'),notes:f.get('notes')});e.target.reset();e.target.elements.date.value=today();save();alert('Progress saved.')});
 function render(){
- document.getElementById('compoundCount').textContent=db.compounds.length;document.getElementById('entryCount').textContent=db.journal.length;document.getElementById('labCount').textContent=db.labs.length;document.getElementById('progressCount').textContent=db.progress.length;
+ const latestWeight=db.progress.filter(x=>x.weight!==''&&x.weight!=null&&Number.isFinite(Number(x.weight))).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+ const latestWaist=db.progress.filter(x=>x.waist!==''&&x.waist!=null&&Number.isFinite(Number(x.waist))).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+ document.getElementById('latestWeight').textContent=latestWeight?`${latestWeight.weight} ${latestWeight.unit||''}`.trim():'—';
+ document.getElementById('latestWaist').textContent=latestWaist?`${latestWaist.waist} ${latestWaist.measureUnit||''}`.trim():'—';
+ document.getElementById('dashboardProgressCount').textContent=db.progress.length;
+ document.getElementById('dashboardJournalCount').textContent=db.journal.length;
  let sel=document.getElementById('compoundSelect'),old=sel.value;sel.innerHTML='<option value="">Choose a compound</option>'+db.compounds.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');sel.value=old;
  document.getElementById('compoundList').innerHTML=db.compounds.length?db.compounds.map(c=>card(c.name,c.concentration?c.concentration+' mg/mL':'No concentration',c.label+' '+c.notes,'compounds',c.id)).join(''):'<div class="empty">No compounds added yet.</div>';
  let j=[...db.journal].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
@@ -179,8 +189,7 @@ function render(){
  document.getElementById('labList').innerHTML=db.labs.length?db.labs.slice().reverse().map(x=>card(x.test,x.date,x.result+' '+x.units+' · '+(x.range||'')+' · '+(x.notes||''),'labs',x.id)).join(''):'<div class="empty">No lab results yet.</div>';
  document.getElementById('progressList').innerHTML=db.progress.length?db.progress.slice().reverse().map(x=>card(x.date,x.weight?x.weight+' '+x.unit:'Weight not entered',(x.waist?'Waist: '+x.waist+' '+x.measureUnit+' · ':'')+(x.notes||''),'progress',x.id)).join(''):'<div class="empty">No progress records yet.</div>';
  renderProgressCharts();
- let recent=[...db.journal].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,4);
- document.getElementById('recent').innerHTML=recent.length?recent.map(x=>`<div class="entry"><div class="entrytop"><strong>${esc(x.compound||'Journal entry')}</strong><span class="muted small">${esc(x.date)}</span></div><div class="muted small">${esc(x.site||'Site not specified')} · ${esc(x.notes||'No notes')}</div></div>`).join(''):'<div class="empty">Your saved activity will appear here.</div>';
+
 }
 function download(name,content,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function exportData(){download('iron-log-backup.json',JSON.stringify(db,null,2),'application/json')}
