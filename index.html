@@ -144,6 +144,43 @@ select:disabled{opacity:.55}
   <div class="actions"><button class="btn" onclick="exportData()">Export backup (JSON)</button><button class="btn secondary" onclick="exportCSV()">Export journal (CSV)</button></div>
   <p class="muted small">Keep your backup somewhere private. Do not use a shared device.</p>
  </div>
+ 
+
+ <div class="card" style="margin-top:12px">
+
+  <h3 style="margin-top:0">Secure cloud backup</h3>
+
+  <p class="muted small">Create an account to back up your IRON LOG records and progress photos securely.</p>
+
+  <label>Email address<input id="cloudEmail" type="email" autocomplete="email" placeholder="Your email"></label>
+
+  <label>Account password<input id="cloudAccountPassword" type="password" autocomplete="current-password" placeholder="Account password"></label>
+
+  <div class="actions">
+
+   <button type="button" class="btn" id="cloudSignUp">Create account</button>
+
+   <button type="button" class="btn secondary" id="cloudSignIn">Sign in</button>
+
+   <button type="button" class="btn secondary" id="cloudSignOut">Sign out</button>
+
+  </div>
+
+  <label style="margin-top:12px">Backup encryption password<input id="cloudEncryptionPassword" type="password" autocomplete="off" placeholder="At least 12 characters"></label>
+
+  <p class="muted small">Keep this encryption password somewhere safe. You will need the same password to restore your backup. If you lose it, your encrypted backup cannot be recovered.</p>
+
+  <div class="actions">
+
+   <button type="button" class="btn" id="cloudBackup">Back up now</button>
+
+   <button type="button" class="btn secondary" id="cloudRestore">Restore backup</button>
+
+  </div>
+
+  <p id="cloudStatus" class="muted small" aria-live="polite">Cloud backup is not connected yet.</p>
+
+ </div>
  <div class="card" style="margin-top:12px">
   <h3 style="margin-top:0">Privacy & safety</h3>
   <p class="muted small">This prototype has no encryption, cloud backup, or account login. Browser data may be lost if site data is cleared. Avoid entering highly sensitive information until secure sign-in, encryption, and backup are implemented.</p>
@@ -272,4 +309,13 @@ document.getElementById('photoDate').value=today();
 getPhotos();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="./cloud.js"></script>
+
+</body>
+
+</html>
 </body></html>
